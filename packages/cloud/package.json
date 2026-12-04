@@ -1,6 +1,6 @@
 {
   "name": "@soostori/cloud",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "FIDScript REST transport — magic code auth, queries, mutations",
   "type": "module",
   "main": "./dist/index.js",

@@ -3,6 +3,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased] — @soostori/cloud 0.2.4: the live sync channel (2026-12-04)
+
+### Added
+
+- **`@soostori/cloud` — the realtime sync contract and its two transports.** The
+  web, desktop and mobile apps now share one definition of a live sync connection:
+  the six states (`connecting`, `connected`, `syncing`, `reconnecting`, `offline`,
+  `error`), the event shape, and `realtimeStreamUrl`. `SseRealtimeStream` reads the
+  server's Server-Sent Events stream from Node/Electron main; `EventSourceRealtimeClient`
+  does the same where a browser `EventSource` exists. Both are resumable (the frame
+  `id:` is the feed's cursor, sent back as `Last-Event-ID`) and idempotent (a re-offered
+  event is dropped by the seen window). Only 401/403 is reported as `error` — a route
+  that is not deployed yet or a 5xx is a reconnect, so a deployment lag never shows a
+  person a red "sign in again".
+  Files: `packages/cloud/src/realtime-contract.ts`, `realtime-sse-frames.ts`,
+  `realtime-seen-window.ts`, `realtime-reconnect.ts`, `realtime-read.ts`,
+  `realtime-eventsource.ts`, `realtime-stream.ts`, `src/index.ts`.
+  Tests: `packages/cloud/test/realtime-clients.test.ts` (11),
+  `packages/cloud/test/realtime-stream.test.ts` (9).
+
 ## 0.1.4-alpha.4 — 2026-10-22
 
 ### Fixed
