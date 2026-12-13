@@ -1,6 +1,6 @@
 {
   "name": "@soostori/sync",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "SyncEvent contract, push/pull, conflict resolution, idempotency, cursors, snapshots",
   "type": "module",
   "main": "./dist/index.js",

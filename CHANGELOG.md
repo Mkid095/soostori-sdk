@@ -35,6 +35,20 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (2026-12-13)
+
+- **`@soostori/sync` 0.2.4 — two latent sync-engine bugs.**
+  The idempotency check that is meant to say "this event is already in the
+  cloud, do not push it again" queried the cloud's `syncEvents` rows by the
+  event's **idempotency key**, but a row carries the event's **own id** and
+  no key — so the check could never match, deduplication was silently off,
+  and every push after a lost answer was re-pushed. It now queries by the
+  event's id, which is the field the row actually carries.
+  Separately, a write from two different devices to the same entity was
+  reported as a conflict reason `INSUFFICIENT_STOCK` — a stock message for
+  what is a version race. It is now reported as `STALE_VERSION`, the code
+  the desktop already uses for the same situation.
+
 ### Fixed (2026-10-21)
 
 - **`@soostori/tuma` — no payment could actually go through.** The provider
