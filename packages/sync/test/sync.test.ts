@@ -192,7 +192,7 @@ describe('SyncEngine', () => {
       }
       const result = engine.detectConflict(a, b)
       expect(result.conflict).toBe(true)
-      expect(result.reason).toBe('INSUFFICIENT_STOCK')
+      expect(result.reason).toBe('STALE_VERSION')
     })
 
     it('does not flag same-device events', () => {

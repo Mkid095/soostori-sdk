@@ -115,7 +115,7 @@ describe('SyncEngine accepts contract SyncEvent (P0-3b flagship)', () => {
     })
     const result = engine.detectConflict(a, b)
     expect(result.conflict).toBe(true)
-    expect(result.reason).toBe('INSUFFICIENT_STOCK')
+    expect(result.reason).toBe('STALE_VERSION')
   })
 
   it('SyncEvent from queue round-trips through pushPending (contract shape persisted)', async () => {

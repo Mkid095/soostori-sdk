@@ -9,7 +9,6 @@ import {
   createEvent, type SoostoriEvent, type SoostoriEventName,
 } from '@soostori/events'
 import { OfflineQueue, type QueueStorage } from './queue.js'
-import { computeIdempotencyKey } from './idempotency.js'
 
 /** Stock-sensitive events that must route through Primary Device. */
 export const STOCK_SENSITIVE_EVENTS = new Set<string>([
@@ -164,12 +163,12 @@ export class SyncEngine {
       if (item.status === 'in_flight') continue
       try {
         await this.queue.markInFlight(item.id)
-        if (await this.cloudProcessed(computeIdempotencyKey(item.event))) {
+        if (await this.cloudProcessed(item.event.id)) {
           await this.queue.markSent(item.id)
           pushed++
           continue
         }
-        await this.cloud.transact([['update', 'syncEvents', item.event.id, this.eventToInstaml(item.event)]])
+        await this.cloud.transact([['update', 'syncEvents', item.event.id, this.eventToInstant(item.event)]])
         await this.queue.markSent(item.id)
         this.onEventSent?.(item.event)
         pushed++
@@ -181,10 +180,16 @@ export class SyncEngine {
     return { pushed, failed }
   }
 
-  private async cloudProcessed(idempotencyKey: string): Promise<boolean> {
+  private async cloudProcessed(eventId: string): Promise<boolean> {
+    // "Already in the cloud" means a row with this event's own id: the
+    // push writes the row with `id: event.id` (eventToInstant), so a retry
+    // after a lost answer finds exactly that row. The old check queried by
+    // the idempotency key — a field the row does not carry — so it never
+    // matched, dedup was silently disabled, and every retry re-pushed
+    // events the cloud already had.
     try {
       const result = await this.cloud.query<{ syncEvents: Array<{ id?: string }> }>({
-        syncEvents: { $: { where: { id: idempotencyKey } } },
+        syncEvents: { $: { where: { id: eventId } } },
       })
       return (result.syncEvents ?? []).length > 0
     } catch {
@@ -192,7 +197,7 @@ export class SyncEngine {
     }
   }
 
-  private eventToInstaml(event: SoostoriEvent): Record<string, unknown> {
+  private eventToInstant(event: SoostoriEvent): Record<string, unknown> {
     return {
       id: event.id,
       shopId: event.shopId,
@@ -329,7 +334,11 @@ export class SyncEngine {
     if (a.entityId !== b.entityId) return { conflict: false }
     if (a.entity !== b.entity) return { conflict: false }
     if (a.idempotencyKey === b.idempotencyKey) return { conflict: true, reason: 'DUPLICATE_EVENT' }
-    if (a.deviceId !== b.deviceId) return { conflict: true, reason: 'INSUFFICIENT_STOCK' }
+    // Two different devices writing the same entity is a version conflict,
+    // not a stock problem: it is the "newer data wins" case, and the code
+    // that says so is STALE_VERSION. (It used to read INSUFFICIENT_STOCK,
+    // which made a two-till race announce itself as "not enough stock".)
+    if (a.deviceId !== b.deviceId) return { conflict: true, reason: 'STALE_VERSION' }
     return { conflict: false }
   }
 
@@ -344,7 +353,7 @@ export class SyncEngine {
             id: b.idempotencyKey,
             shopId: b.shopId,
             deviceId: b.deviceId,
-            reason: result.reason ?? 'INSUFFICIENT_STOCK',
+            reason: result.reason ?? 'STALE_VERSION',
             event: b,
             status: 'pending',
           })
