@@ -12,5 +12,9 @@
 export * from './data-contract.js'
 export * from './sync-contract.js'
 export * from './file-types.js'
+// The canonical SyncEvent constructor. Tests and callers import it from the
+// package root; without this re-export the module resolves but the name does
+// not, and every `createSyncEvent(...)` read as undefined.
+export { createSyncEvent, type CreateSyncEventArgs } from './sync-event-factory.js'
 export { SyncEngineClass, type InstantClient } from './sync-engine.js'
 export { NoOpSyncEngineClass, NoOpSyncEngine, type QueuedSyncEvent } from './sync-stub.js'
